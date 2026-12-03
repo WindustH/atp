@@ -2,9 +2,8 @@
 
 Pinduoduo has two routes, and either one counts as logged in: the
 official 多多进宝 open API with an app's credentials, and your own login on
-the H5 site mobile.yangkeduo.com. There is no QR login (the web login is
-phone and SMS only), so `atp pdd login` without a flag imports the H5
-session from a browser.
+the H5 site mobile.yangkeduo.com. `atp pdd login` without a flag imports the H5
+session from a browser; it does not display a QR code itself.
 
 ### 多多进宝 (official open API)
 
@@ -29,8 +28,7 @@ the cause: a wrong secret is `signature_error`, an unknown app
 
 ### Your login on the H5 site
 
-- **Browser**: log in on https://mobile.yangkeduo.com (phone number and
-  SMS code), then run `atp pdd login --browser`.
+- **Browser**: log in on https://mobile.yangkeduo.com (SMS, or scan the web login QR code with the Pinduoduo app), then run `atp pdd login --browser`.
 - **Cookie string**: `atp pdd login --cookie '...'` takes the `Cookie`
   header of a request to mobile.yangkeduo.com. `PDDAccessToken` and
   `pdd_user_id` are required; bring `api_uid`, `_nano_fp` and `pdd_vds` as
@@ -87,7 +85,13 @@ after a coupon); the single-purchase price is `extra.single_price`.
 ### search
 
 多多进宝 when configured, else the H5 search, which needs a login and which
-PDD throttles hard (often one query per session before `rate_limited`).
+PDD can throttle. Default-sort searches read the first page of goods from the
+search results HTML when available; other sorts and subsequent pages use the
+JSON search endpoint. A successful browser login does not remove rate limits.
+For HTTP 429 with a numeric `Retry-After` of at most 30 seconds, ATP waits
+and retries that search page once. Otherwise wait before trying again, or
+configure the official 多多进宝 API (`atp guide pdd login`); the same
+`atp pdd search` command then uses it instead of the H5 site.
 
 ### hot
 
@@ -145,5 +149,5 @@ with the app secret instead.
 
 ## Limits
 
-No QR login (the web login is phone and SMS only), no orders, carts,
+No built-in CLI QR login, no orders, carts,
 coupons, group buying or merchant pages, and nothing written.

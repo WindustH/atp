@@ -15,14 +15,15 @@ crates/atp-bytedance     what Douyin, Toutiao, Juejin and TikTok share: signing,
 
 Naming, layout and size rules are in [conventions.md](conventions.md).
 
-Dependencies only point downwards: the binary depends on every crate,
+Dependencies only point downwards: the binary depends on the selected platform crates,
 platform crates depend on `atp-core` only, and `atp-core` knows no
-platform. Adding a platform means adding a crate, one `.platform::<P>()`
+platform. Adding a platform means adding a crate, one `"feature" => crate::PlatformType`
 line in `src/main.rs`, and its feature (`name = ["dep:atp-name"]`, listed
 in `all`) with its re-export in `src/lib.rs`.
 
-The `atp` package is also a library. Its default feature `cli` builds the
-binary with every platform; `default-features = false` plus platform
+The `atp` package is also a library. Its defaults (`cli`, `all`, `browser`) build the
+binary with every platform and browser cookie import; `cli` alone only enables
+the binary; `default-features = false` plus platform
 features (`zhihu`, `douyin` ...) gives just those crates, re-exported as
 modules next to everything of `atp-core`. `atp_core::open` builds a
 platform outside the CLI: the saved session (or cookies given in code),

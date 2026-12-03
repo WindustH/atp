@@ -169,6 +169,15 @@ Windows 上还需要 NASM；`ffmpeg` 可选，用于合并视频和音频）：
 cargo install --path .
 ```
 
+默认 CLI 包含全部平台和浏览器 Cookie 导入功能。按需编译时，使用平台的 Cargo
+feature 名称（例如 `pdd` 对应 `pinduoduo`，`bili` 对应 `bilibili`）。如需
+`login --browser`，再加上 `browser`：
+
+```sh
+cargo build --release --no-default-features --features cli,pinduoduo,rss
+cargo install --path . --no-default-features --features cli,pinduoduo,rss,browser
+```
+
 不登录先试试：
 
 ```sh

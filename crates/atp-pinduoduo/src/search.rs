@@ -1,8 +1,11 @@
 //! `search`: the 多多进宝 goods search (`pdd.ddk.goods.search`) when the
-//! session has DDK credentials, else the H5 search (`POST /proxy/api/search`
-//! with `anti_content`), which needs a login and is throttled hard.
+//! session has DDK credentials, else the H5 results page and its JSON continuation.
 
-use atp_core::{Error, Page, PageReq, Post, Query, Result, ValueExt, json};
+mod rendered;
+
+use std::time::Duration;
+
+use atp_core::{Error, ErrorCode, Page, PageReq, Post, Query, Result, Value, ValueExt, json};
 
 use crate::api::{Api, list_id, search_url};
 use crate::parse;
@@ -78,6 +81,13 @@ fn cursor(page: &PageReq) -> (u64, String) {
 
 /// The H5 search, 20 a page; cursors are `<page>:<list_id>:<flip>`.
 async fn web(api: &Api, query: &Query, page: &PageReq) -> Result<Page<Post>> {
+  let url = search_url(&query.keyword);
+  if page.cursor.is_none() && matches!(query.sort.as_deref(), None | Some("relevance")) {
+    let store = api.store(&url).await?;
+    if let Some(first) = rendered::first(&store)? {
+      return Ok(first);
+    }
+  }
   let (number, rest) = cursor(page);
   let (list, flip) = rest
     .split_once(':')
@@ -98,8 +108,8 @@ async fn web(api: &Api, query: &Query, page: &PageReq) -> Result<Page<Post>> {
   if !flip.is_empty() {
     body["flip"] = json!(flip);
   }
-  let from = format!("{}&search_met=manual", search_url(&query.keyword));
-  let v = api.post("/search", body, &from).await?;
+  let from = format!("{url}&search_met=manual");
+  let v = search_page(api, body, &from).await?;
   let items = parse::goods_list(&v);
   let flip = v.str("flip").unwrap_or_default();
   let more = !items.is_empty() && v.bool("has_more") != Some(false);
@@ -107,6 +117,46 @@ async fn web(api: &Api, query: &Query, page: &PageReq) -> Result<Page<Post>> {
     items,
     more.then(|| format!("{}:{list}:{flip}", number + 1)),
   ))
+}
+
+/// A search POST is read-only. Retry the same page at most once, and only
+/// when the server explicitly gives a short delay for HTTP 429.
+async fn search_page(api: &Api, body: Value, from: &str) -> Result<Value> {
+  let mut retried = false;
+  loop {
+    let resp = api.post("/search", body.clone(), from).await?;
+    match api.check(&resp, "/search") {
+      Ok(v) => return Ok(v),
+      Err(e) if e.code == ErrorCode::RateLimited => {
+        let seconds = (resp.status.as_u16() == 429)
+          .then(|| resp.header("retry-after")?.trim().parse::<u64>().ok())
+          .flatten();
+        let wait = search_backoff(e, seconds, retried)?;
+        api.ctx.http.pause(wait, wait).await;
+        retried = true;
+      }
+      Err(e) => return Err(e),
+    }
+  }
+}
+
+fn search_backoff(error: Error, seconds: Option<u64>, retried: bool) -> Result<Duration> {
+  if !retried && let Some(s @ 0..=30) = seconds {
+    return Ok(Duration::from_secs(s));
+  }
+  let wait = seconds.map_or_else(
+    || "try again later".into(),
+    |s| format!("wait {s}s before retrying"),
+  );
+  let previous = error
+    .hint
+    .as_deref()
+    .map(|h| format!("{h}; "))
+    .unwrap_or_default();
+  Err(error.with_hint(format!(
+    "{previous}{wait}; for official 多多进宝 search, {}",
+    crate::ddk::LOGIN_HINT
+  )))
 }
 
 /// The `goods_sign` of a goods id, from a DDK search for the id (DDK
@@ -123,4 +173,28 @@ pub async fn sign_of(api: &Api, goods_id: &str) -> Result<String> {
     .await?;
   v.str("goods_search_response.goods_list.0.goods_sign")
     .ok_or_else(|| Error::not_found(format!("多多进宝 does not list goods {goods_id}")))
+}
+
+#[cfg(test)]
+mod tests {
+  use super::*;
+
+  #[test]
+  fn search_waits_only_once_for_a_short_explicit_delay() {
+    let busy = Error::new(ErrorCode::RateLimited, "busy").with_hint("upstream detail");
+    assert_eq!(
+      search_backoff(busy.clone(), Some(30), false).unwrap(),
+      Duration::from_secs(30)
+    );
+    for (seconds, retried) in [(None, false), (Some(31), false), (Some(1), true)] {
+      let e = search_backoff(busy.clone(), seconds, retried).unwrap_err();
+      assert_eq!(e.code, ErrorCode::RateLimited);
+      let hint = e.hint.unwrap();
+      assert!(hint.contains("upstream detail"));
+      assert!(hint.contains("PDD_CLIENT_ID"));
+      if let Some(s) = seconds {
+        assert!(hint.contains(&format!("wait {s}s")));
+      }
+    }
+  }
 }

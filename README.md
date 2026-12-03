@@ -179,6 +179,15 @@ NASM on Windows; `ffmpeg` is optional and used for merging video and audio):
 cargo install --path .
 ```
 
+The default CLI includes every platform and browser cookie import. To compile
+only selected platforms, use their Cargo feature names (e.g. `pinduoduo` for
+`pdd`, `bilibili` for `bili`); add `browser` if you need `login --browser`:
+
+```sh
+cargo build --release --no-default-features --features cli,pinduoduo,rss
+cargo install --path . --no-default-features --features cli,pinduoduo,rss,browser
+```
+
 Try it without an account:
 
 ```sh

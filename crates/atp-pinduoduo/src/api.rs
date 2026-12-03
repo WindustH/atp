@@ -139,7 +139,7 @@ impl Api {
   }
 
   /// A signed JSON POST of `/proxy/api<path>`; the token goes in the body.
-  pub async fn post(&self, path: &str, mut body: Value, from: &str) -> Result<Value> {
+  pub async fn post(&self, path: &str, mut body: Value, from: &str) -> Result<Resp> {
     body["anti_content"] = json!(self.token(from).await);
     let url = format!("{WEB}/proxy/api{path}");
     let req = self
@@ -149,8 +149,7 @@ impl Api {
       .query("pdduid", self.uid())
       .json(&body)
       .header("origin", WEB);
-    let resp = self.xhr(req, from).send().await?;
-    self.check(&resp, path)
+    self.xhr(req, from).send().await
   }
 
   fn xhr<'a>(&self, req: atp_core::http::Req<'a>, from: &str) -> atp_core::http::Req<'a> {
@@ -204,7 +203,7 @@ impl Api {
   }
 
   /// PDD's error envelope (`error_code`, `error_msg`) mapped onto atp's.
-  fn check(&self, resp: &Resp, path: &str) -> Result<Value> {
+  pub fn check(&self, resp: &Resp, path: &str) -> Result<Value> {
     let v = match resp.value() {
       Ok(v) => v,
       Err(_) if resp.status.as_u16() == 429 => return Err(throttled(path)),

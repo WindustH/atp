@@ -1,97 +1,111 @@
 use std::process::ExitCode;
 
+// Keep the CLI registry in step with the optional platform dependencies.
+macro_rules! register {
+  ($app:expr; $($feature:literal => $platform:path),* $(,)?) => {{
+    let app = $app;
+    $(
+      #[cfg(feature = $feature)]
+      let app = app.platform::<$platform>();
+    )*
+    app
+  }};
+}
+
 fn main() -> ExitCode {
-  atp_core::App::new(
+  let app = atp_core::App::new(
     "atp",
     env!("CARGO_PKG_VERSION"),
     env!("CARGO_PKG_DESCRIPTION"),
+  );
+  register!(app;
+    "zhihu" => atp_zhihu::Zhihu,
+    "xhs" => atp_xhs::Xhs,
+    "twitter" => atp_twitter::Twitter,
+    "bilibili" => atp_bilibili::Bilibili,
+    "reddit" => atp_reddit::Reddit,
+    "youtube" => atp_youtube::YouTube,
+    "mp" => atp_mp::Mp,
+    "telegram" => atp_telegram::Telegram,
+    "weibo" => atp_weibo::Weibo,
+    "douyin" => atp_douyin::Douyin,
+    "discord" => atp_discord::Discord,
+    "tieba" => atp_tieba::Tieba,
+    "tiktok" => atp_tiktok::TikTok,
+    "wechat" => atp_wechat::Wechat,
+    "feishu" => atp_feishu::Feishu,
+    "dingtalk" => atp_dingtalk::DingTalk,
+    "wecom" => atp_wecom::WeCom,
+    "slack" => atp_slack::Slack,
+    "mattermost" => atp_mattermost::Mattermost,
+    "rocketchat" => atp_rocketchat::RocketChat,
+    "onebot" => atp_onebot::OneBot,
+    "kook" => atp_kook::Kook,
+    "satori" => atp_satori::Satori,
+    "qq" => atp_qq::Qq,
+    "misskey" => atp_misskey::Misskey,
+    "mastodon" => atp_mastodon::Mastodon,
+    "bluesky" => atp_bluesky::Bluesky,
+    "matrix" => atp_matrix::Matrix,
+    "vocechat" => atp_vocechat::VoceChat,
+    "line" => atp_line::Line,
+    "facebook" => atp_facebook::Facebook,
+    "instagram" => atp_instagram::Instagram,
+    "threads" => atp_threads::Threads,
+    "whatsapp" => atp_whatsapp::WhatsApp,
+    "kuaishou" => atp_kuaishou::Kuaishou,
+    "toutiao" => atp_toutiao::Toutiao,
+    "xianyu" => atp_xianyu::Xianyu,
+    "taobao" => atp_taobao::Taobao,
+    "amap" => atp_amap::Amap,
+    "googlemaps" => atp_googlemaps::GoogleMaps,
+    "baidumap" => atp_baidumap::BaiduMap,
+    "tencentmap" => atp_tencentmap::TencentMap,
+    "jd" => atp_jd::Jd,
+    "pinduoduo" => atp_pinduoduo::Pinduoduo,
+    "meituan" => atp_meituan::Meituan,
+    "dianping" => atp_dianping::Dianping,
+    "dewu" => atp_dewu::Dewu,
+    "steam" => atp_steam::Steam,
+    "smzdm" => atp_smzdm::Smzdm,
+    "ctrip" => atp_ctrip::Ctrip,
+    "quark" => atp_quark::Quark,
+    "baidupan" => atp_baidupan::Baidupan,
+    "netease" => atp_netease::Netease,
+    "qqmusic" => atp_qqmusic::QqMusic,
+    "spotify" => atp_spotify::Spotify,
+    "stackexchange" => atp_stackexchange::StackExchange,
+    "hackernews" => atp_hackernews::HackerNews,
+    "lobsters" => atp_lobsters::Lobsters,
+    "v2ex" => atp_v2ex::V2ex,
+    "juejin" => atp_juejin::Juejin,
+    "forem" => atp_forem::Forem,
+    "eleduck" => atp_eleduck::Eleduck,
+    "liepin" => atp_liepin::Liepin,
+    "zhilian" => atp_zhilian::Zhilian,
+    "nowcoder" => atp_nowcoder::Nowcoder,
+    "shixiseng" => atp_shixiseng::Shixiseng,
+    "ncss" => atp_ncss::Ncss,
+    "yingjiesheng" => atp_yingjiesheng::Yingjiesheng,
+    "careers" => atp_careers::Careers,
+    "linkedin" => atp_linkedin::LinkedIn,
+    "1point3acres" => atp_1point3acres::OnePoint3Acres,
+    "51job" => atp_51job::FiftyOneJob,
+    "boss" => atp_boss::Boss,
+    "proginn" => atp_proginn::Proginn,
+    "bangumi" => atp_bangumi::Bangumi,
+    "douban" => atp_douban::Douban,
+    "weread" => atp_weread::WeRead,
+    "jike" => atp_jike::Jike,
+    "hupu" => atp_hupu::Hupu,
+    "zsxq" => atp_zsxq::Zsxq,
+    "pixiv" => atp_pixiv::Pixiv,
+    "pinterest" => atp_pinterest::Pinterest,
+    "podcast" => atp_podcast::Podcast,
+    "xiaoyuzhou" => atp_xiaoyuzhou::Xiaoyuzhou,
+    "lemmy" => atp_lemmy::Lemmy,
+    "discourse" => atp_discourse::Discourse,
+    "rss" => atp_rss::Rss,
   )
-  .platform::<atp_zhihu::Zhihu>()
-  .platform::<atp_xhs::Xhs>()
-  .platform::<atp_twitter::Twitter>()
-  .platform::<atp_bilibili::Bilibili>()
-  .platform::<atp_reddit::Reddit>()
-  .platform::<atp_youtube::YouTube>()
-  .platform::<atp_mp::Mp>()
-  .platform::<atp_telegram::Telegram>()
-  .platform::<atp_weibo::Weibo>()
-  .platform::<atp_douyin::Douyin>()
-  .platform::<atp_discord::Discord>()
-  .platform::<atp_tieba::Tieba>()
-  .platform::<atp_tiktok::TikTok>()
-  .platform::<atp_wechat::Wechat>()
-  .platform::<atp_feishu::Feishu>()
-  .platform::<atp_dingtalk::DingTalk>()
-  .platform::<atp_wecom::WeCom>()
-  .platform::<atp_slack::Slack>()
-  .platform::<atp_mattermost::Mattermost>()
-  .platform::<atp_rocketchat::RocketChat>()
-  .platform::<atp_onebot::OneBot>()
-  .platform::<atp_kook::Kook>()
-  .platform::<atp_satori::Satori>()
-  .platform::<atp_qq::Qq>()
-  .platform::<atp_misskey::Misskey>()
-  .platform::<atp_mastodon::Mastodon>()
-  .platform::<atp_bluesky::Bluesky>()
-  .platform::<atp_matrix::Matrix>()
-  .platform::<atp_vocechat::VoceChat>()
-  .platform::<atp_line::Line>()
-  .platform::<atp_facebook::Facebook>()
-  .platform::<atp_instagram::Instagram>()
-  .platform::<atp_threads::Threads>()
-  .platform::<atp_whatsapp::WhatsApp>()
-  .platform::<atp_kuaishou::Kuaishou>()
-  .platform::<atp_toutiao::Toutiao>()
-  .platform::<atp_xianyu::Xianyu>()
-  .platform::<atp_taobao::Taobao>()
-  .platform::<atp_amap::Amap>()
-  .platform::<atp_googlemaps::GoogleMaps>()
-  .platform::<atp_baidumap::BaiduMap>()
-  .platform::<atp_tencentmap::TencentMap>()
-  .platform::<atp_jd::Jd>()
-  .platform::<atp_pinduoduo::Pinduoduo>()
-  .platform::<atp_meituan::Meituan>()
-  .platform::<atp_dianping::Dianping>()
-  .platform::<atp_dewu::Dewu>()
-  .platform::<atp_steam::Steam>()
-  .platform::<atp_smzdm::Smzdm>()
-  .platform::<atp_ctrip::Ctrip>()
-  .platform::<atp_quark::Quark>()
-  .platform::<atp_baidupan::Baidupan>()
-  .platform::<atp_netease::Netease>()
-  .platform::<atp_qqmusic::QqMusic>()
-  .platform::<atp_spotify::Spotify>()
-  .platform::<atp_stackexchange::StackExchange>()
-  .platform::<atp_hackernews::HackerNews>()
-  .platform::<atp_lobsters::Lobsters>()
-  .platform::<atp_v2ex::V2ex>()
-  .platform::<atp_juejin::Juejin>()
-  .platform::<atp_forem::Forem>()
-  .platform::<atp_eleduck::Eleduck>()
-  .platform::<atp_liepin::Liepin>()
-  .platform::<atp_zhilian::Zhilian>()
-  .platform::<atp_nowcoder::Nowcoder>()
-  .platform::<atp_shixiseng::Shixiseng>()
-  .platform::<atp_ncss::Ncss>()
-  .platform::<atp_yingjiesheng::Yingjiesheng>()
-  .platform::<atp_careers::Careers>()
-  .platform::<atp_linkedin::LinkedIn>()
-  .platform::<atp_1point3acres::OnePoint3Acres>()
-  .platform::<atp_51job::FiftyOneJob>()
-  .platform::<atp_boss::Boss>()
-  .platform::<atp_proginn::Proginn>()
-  .platform::<atp_bangumi::Bangumi>()
-  .platform::<atp_douban::Douban>()
-  .platform::<atp_weread::WeRead>()
-  .platform::<atp_jike::Jike>()
-  .platform::<atp_hupu::Hupu>()
-  .platform::<atp_zsxq::Zsxq>()
-  .platform::<atp_pixiv::Pixiv>()
-  .platform::<atp_pinterest::Pinterest>()
-  .platform::<atp_podcast::Podcast>()
-  .platform::<atp_xiaoyuzhou::Xiaoyuzhou>()
-  .platform::<atp_lemmy::Lemmy>()
-  .platform::<atp_discourse::Discourse>()
-  .platform::<atp_rss::Rss>()
   .run()
 }

@@ -48,3 +48,12 @@ jobs:
             | "$atp" mcp > mcp.out
           grep -q '"protocolVersion":"2025-06-18"' mcp.out
           grep -q '"name":"read"' mcp.out
+
+      - name: Selected-platform CLI
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          cargo test --release --locked -p atp-pinduoduo --lib
+          cargo run --release --locked -p atp --no-default-features --features cli,pinduoduo,rss -- platforms --json \
+            | jq -e '([.data.platforms[].id] | sort) == ["pdd", "rss"]'

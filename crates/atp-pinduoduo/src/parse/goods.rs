@@ -4,7 +4,7 @@
 use atp_core::text::html_to_text;
 use atp_core::{Collection, Media, Post, Value, ValueExt};
 
-use super::{fen, id, insert, price, shop};
+use super::{fen, id, insert, price, shop, yuan};
 use crate::api::{goods_url, image_url, search_url};
 
 /// A goods card: the object itself or its `data`, `goods_model` or
@@ -25,7 +25,7 @@ pub fn goods(v: &Value) -> Option<Post> {
       .map(|t| html_to_text(&t)),
     author: shop(v.str("mall_id"), v.str("mall_name"), None),
     media: v
-      .first_str(&["hd_thumb_url", "hd_url", "thumb_url", "image_url"])
+      .first_str(&["hd_thumb_url", "hd_url", "thumb_url", "image_url", "imgUrl"])
       .map(|u| Media::image(image_url(&u)))
       .into_iter()
       .collect(),
@@ -36,7 +36,7 @@ pub fn goods(v: &Value) -> Option<Post> {
   let group = fen(v, "group.price").or_else(|| fen(v, "price"));
   let single = fen(v, "normal_price");
   post.price = price(
-    group.or(single),
+    yuan(v, "priceInfo").or(group).or(single),
     fen(v, "market_price"),
     v.str("price_info").or_else(|| v.str("price_prefix")),
   );
@@ -51,7 +51,11 @@ pub fn goods(v: &Value) -> Option<Post> {
     "group_size",
     v.get("group").and_then(|g| g.get("customer_num")).cloned(),
   );
-  insert(extra, "sales_tip", v.str("sales_tip").map(Value::from));
+  insert(
+    extra,
+    "sales_tip",
+    v.first_str(&["sales_tip", "salesTip"]).map(Value::from),
+  );
   insert(
     extra,
     "ad",

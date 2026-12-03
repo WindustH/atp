@@ -139,8 +139,9 @@ url = "2"
 
 [features]
 # The `atp` command: every platform, and logins from local browsers.
-default = ["cli"]
-cli = ["all", "browser"]
+default = ["cli", "all", "browser"]
+# Build the binary with just the selected platform features.
+cli = []
 # Let `login --browser` read cookies from local browsers.
 browser = ["atp-core/browser"]
 # Every platform, for the library; or pick them one by one below.

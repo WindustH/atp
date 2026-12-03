@@ -18,9 +18,13 @@
 //! run through [`Platform::run_extra`] with its `Command` enum.
 //!
 //! ```no_run
+//! # #[cfg(feature = "zhihu")]
 //! use atp::zhihu::Zhihu;
 //! use atp::{PageReq, Platform};
 //!
+//! # #[cfg(not(feature = "zhihu"))]
+//! # fn main() {}
+//! # #[cfg(feature = "zhihu")]
 //! #[tokio::main(flavor = "current_thread")]
 //! async fn main() -> atp::Result<()> {
 //!   let zhihu: Zhihu = atp::open()?;
